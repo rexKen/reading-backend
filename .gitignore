@@ -1,0 +1,188 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+.installed.cfg
+*.egg-info/
+*.egg
+
+# ===== Virtual environments =====
+venv/
+env/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+
+# ===== Distribution / packaging =====
+build/
+develop-eggs/
+dist/
+downloads/
+*.egg-info/
+*.egg
+
+# ===== Unit tests / pytest =====
+.pytest_cache/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+htmlcov/
+.pytest_cache/
+
+# ===== Django (used in similar FastAPI projects) =====
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+instance/
+.webassets-cache
+
+# ===== Flask (used in similar FastAPI projects) =====
+instance/
+.webassets-cache
+
+# ===== Environments =====
+.env
+.env.local
+.env.*.local
+.envrc
+.venv/
+venv/
+ENV/
+
+# ===== IDEs and editors =====
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ===== Logs =====
+*.log
+*.log.*
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ===== Mypy =====
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ===== Pyre =====
+.pyre/
+
+# ===== Pytype =====
+.pytype/
+
+# ===== Cython =====
+*.so
+
+# ===== pyenv =====
+.python-version
+
+# ===== pipenv =====
+Pipfile.lock
+
+# ===== Poetry =====
+poetry.lock
+
+# ===== Project-specific =====
+# MySQL dump files
+*.sql.gz
+*.sql.bak
+
+# Logs directory
+logs/
+*.pid
+*.seed
+*.pid.lock
+
+# Pytest cache
+.pytest_cache/
+.pytest_cache/v/cache/
+
+# Aliyun (Alibaba Cloud) CLI
+.alibabacloud/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.iml
+
+# ===== Docker =====
+.docker/
+docker-compose.override.yml
+.dockerignore
+
+# ===== Migrations (commented out for dev) =====
+# migrations/__pycache__/
+# migrations/__init__.py
+
+# ===== Coverage =====
+coverage/
+htmlcov/
+.pytest_cache/
+.tox/
+
+# ===== Type checking =====
+.mypy_cache/
+.pyre/
+.pytype/
+
+# ===== Build outputs =====
+build/
+dist/
+*.egg-info/
+*.egg
+
+# ===== Testing =====
+test/
+tests/
+**/tests/
+**/__tests__/
+**/test/
+
+# ===== Local config =====
+config.ini
+*.local
+
+# ===== Sensitive =====
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.yaml
+.env
+.env.local
