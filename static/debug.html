@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Reading Backend Debug Console</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; margin: 0; background: #f5f7fb; color: #1f2937; }
+  header { background: #1e293b; color: #fff; padding: 14px 24px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 16px; padding: 16px; }
+  .panel { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 14px; color: #475569; }
+  input, select, textarea, button { font: inherit; box-sizing: border-box; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+  textarea { min-height: 90px; font-family: ui-monospace, "Cascadia Code", monospace; font-size: 12px; }
+  button { background: #3b82f6; color: #fff; border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  button.ghost { background: #e2e8f0; color: #1f2937; }
+  button:hover { filter: brightness(1.05); }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .endpoint { padding: 8px 10px; border-radius: 6px; cursor: pointer; font-family: ui-monospace, monospace; font-size: 12px; }
+  .endpoint:hover { background: #e0e7ff; }
+  .endpoint .m { color: #2563eb; font-weight: 700; margin-right: 6px; }
+  .resp { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; max-height: 60vh; overflow: auto; }
+  .status { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .ok { background: #dcfce7; color: #166534; }
+  .err { background: #fee2e2; color: #991b1b; }
+  .tok { background: #fef3c7; color: #92400e; padding: 8px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; margin: 8px 0; }
+  label { display: block; font-size: 12px; color: #64748b; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<header><h1>📚 Reading Backend Debug Console</h1></header>
+<main>
+  <div class="panel">
+    <h2>1. 登录拿 token</h2>
+    <label>base URL</label>
+    <input id="base" value="http://127.0.0.1:8089">
+    <label>username</label>
+    <input id="user" value="admin">
+    <label>password</label>
+    <input id="pass" type="password" value="admin123">
+    <div class="btnrow">
+      <button onclick="login()">登录</button>
+    </div>
+    <div id="tokenBox"></div>
+  </div>
+  <div class="panel">
+    <h2>2. 选接口点一下</h2>
+    <div id="endpoints"></div>
+    <label>请求 body (JSON, 可选)</label>
+    <textarea id="body" placeholder='{"key":"value"}'></textarea>
+    <div class="btnrow">
+      <button onclick="send()">发送</button>
+      <button class="ghost" onclick="clearResp()">清空</button>
+    </div>
+  </div>
+  <div class="panel" style="grid-column: 1 / -1;">
+    <h2>响应</h2>
+    <div id="status"></div>
+    <div class="resp" id="resp">点击「登录」后选接口测试</div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = '';
+
+const ENDPOINTS = [
+  { m: 'GET',  p: '/api/articles?page=1&page_size=20',                    auth: true,  desc: '文章列表' },
+  { m: 'GET',  p: '/api/articles/1',                                      auth: true,  desc: '文章详情' },
+  { m: 'POST', p: '/api/articles/1/download',                              auth: true,  desc: '标记已下载' },
+  { m: 'GET',  p: '/api/stats',                                            auth: true,  desc: '学习统计' },
+  { m: 'POST', p: '/api/sync/push',                                        auth: true,  desc: '上行同步', body: '{"changes":[]}' },
+  { m: 'POST', p: '/api/sync/pull',                                        auth: true,  desc: '下行同步', body: '{"last_sync_times":{}}' },
+  { m: 'POST', p: '/api/auth/login',                                       auth: false, desc: '登录',   body: '{"username":"admin","password":"admin123"}' },
+  { m: 'POST', p: '/api/auth/register',                                    auth: false, desc: '注册',   body: '{"username":"newuser","password":"new1234"}' },
+  { m: 'POST', p: '/api/auth/refresh',                                     auth: false, desc: '刷新',   body: '{"refresh_token":""}' },
+  { m: 'GET',  p: '/health',                                               auth: false, desc: '健康检查' },
+];
+
+function renderEndpoints() {
+  $('endpoints').innerHTML = ENDPOINTS.map((e, i) =>
+    `<div class="endpoint" onclick="pick(${i})"><span class="m">${e.m}</span>${e.p}</div>`
+  ).join('');
+}
+
+function pick(i) {
+  const e = ENDPOINTS[i];
+  $('body').value = e.body || '';
+  sendWith(e.m, e.p, $('body').value, e.auth);
+}
+
+async function login() {
+  const base = $('base').value.trim();
+  const user = $('user').value.trim();
+  const pass = $('pass').value;
+  try {
+    const r = await fetch(base + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass }),
+    });
+    const j = await r.json();
+    if (j.data && j.data.access_token) {
+      token = j.data.access_token;
+      $('tokenBox').innerHTML =
+        `<div class="tok">✅ Token (长度 ${token.length})<br><br>${token}</div>`;
+      logResp(r.status, j);
+    } else {
+      logResp(r.status, j, true);
+    }
+  } catch (e) { logResp(0, String(e), true); }
+}
+
+async function send() {
+  // 简单起见：让用户从列表点
+  alert('请从上方列表点击具体接口');
+}
+
+async function sendWith(method, path, body, needAuth) {
+  const base = $('base').value.trim();
+  const url = base + path;
+  const headers = { 'content-type': 'application/json' };
+  if (needAuth && token) headers['authorization'] = 'Bearer ' + token;
+  try {
+    const r = await fetch(url, { method, headers, body: body || undefined });
+    const text = await r.text();
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+    logResp(r.status, pretty, r.status >= 400);
+  } catch (e) { logResp(0, String(e), true); }
+}
+
+function logResp(status, body, isErr) {
+  $('status').innerHTML =
+    `<span class="status ${isErr ? 'err' : 'ok'}">HTTP ${status}</span>`;
+  $('resp').textContent = typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+}
+
+function clearResp() {
+  $('resp').textContent = '';
+  $('status').innerHTML = '';
+}
+
+renderEndpoints();
+</script>
+</body>
+</html>
