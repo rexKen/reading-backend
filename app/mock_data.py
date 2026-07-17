@@ -497,6 +497,8 @@ async def _do_generate(settings) -> None:
         await session.execute(
             delete(User).where(User.username == DEFAULT_ADMIN["username"])
         )
+        # 重置自增 id 让 admin 始终 = 1（vocab/favorite 引用 user_id=1 保持稳定）
+        await session.execute(text("ALTER TABLE users AUTO_INCREMENT = 1"))
         admin = User(
             username=DEFAULT_ADMIN["username"],
             password_hash=hash_password(DEFAULT_ADMIN["password"]),
